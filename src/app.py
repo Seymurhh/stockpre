@@ -9,7 +9,9 @@ from sentiment import get_news, get_daily_sentiment
 
 from scanner import scan_market, CANDIDATES
 from catalyst_radar import run_catalyst_radar
-from grok_client import AVAILABLE_MODELS, DEFAULT_MODEL, resolve_api_key
+from grok_client import (
+    AVAILABLE_MODELS, DEFAULT_MODEL, resolve_api_key, looks_like_key, test_api_key,
+)
 
 st.set_page_config(page_title="Stock Analysis AI", layout="wide")
 
@@ -219,9 +221,9 @@ elif mode == "Market Scanner (Gem Finder)":
 elif mode == "Catalyst Radar (AI 7–10 Day)":
     st.header("🛰️ Catalyst Radar")
     st.write(
-        "Forward-looking scan powered by **Grok Live Search** (real-time web, news, X) "
-        "fused with a **Prophet** technical forecast. It surfaces *upcoming catalysts* "
-        "and ranks a watchlist by opportunity over your chosen horizon."
+        "Forward-looking scan powered by **Grok** (real-time web + X search via the "
+        "xAI Agent Tools API) fused with a **Prophet** technical forecast. It surfaces "
+        "*upcoming catalysts* and ranks a watchlist by opportunity over your chosen horizon."
     )
 
     # --- Sidebar: Grok configuration (only relevant in this mode) ---
@@ -234,11 +236,24 @@ elif mode == "Catalyst Radar (AI 7–10 Day)":
     )
     ui_key = st.sidebar.text_input(
         "xAI API Key", type="password",
-        help="Read from this field, else Streamlit secrets, else the XAI_API_KEY env var."
+        help="Read from this field, else Streamlit secrets, else the XAI_API_KEY env var. "
+             "Must start with 'xai-'."
     )
     model = st.sidebar.selectbox("Grok Model", AVAILABLE_MODELS,
                                  index=AVAILABLE_MODELS.index(DEFAULT_MODEL))
     horizon_days = st.sidebar.slider("Horizon (days)", min_value=5, max_value=14, value=10)
+
+    # Resolve key + validate format / connectivity before a full scan
+    resolved_key = None if demo_mode else resolve_api_key(ui_key)
+    if not demo_mode:
+        if resolved_key and not looks_like_key(resolved_key):
+            st.sidebar.error("⚠️ Key doesn't start with 'xai-'. You may have pasted a "
+                             "URL or a partial value — re-copy the full key.")
+        if st.sidebar.button("🔌 Test API key"):
+            with st.sidebar:
+                with st.spinner("Testing..."):
+                    ok, msg = test_api_key(resolved_key or "", model)
+                (st.success if ok else st.error)(msg)
 
     # --- Watchlist (curated list + custom override) ---
     default_list = ", ".join(CANDIDATES)
@@ -248,7 +263,7 @@ elif mode == "Catalyst Radar (AI 7–10 Day)":
     )
     tickers = [t.strip().upper() for t in watch_raw.replace("\n", ",").split(",") if t.strip()]
 
-    api_key = None if demo_mode else resolve_api_key(ui_key)
+    api_key = resolved_key
 
     cols = st.columns([1, 3])
     scan_clicked = cols[0].button("🔍 Scan for Catalysts", type="primary")

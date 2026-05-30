@@ -42,9 +42,42 @@ def resolve_api_key(ui_key: Optional[str] = None) -> Optional[str]:
     return os.environ.get("XAI_API_KEY")
 
 
+def looks_like_key(api_key: Optional[str]) -> bool:
+    """Cheap sanity check: real xAI keys start with 'xai-'."""
+    return bool(api_key) and api_key.strip().startswith("xai-")
+
+
 def get_client(api_key: str) -> OpenAI:
     """Returns an OpenAI SDK client configured for the xAI endpoint."""
     return OpenAI(api_key=api_key, base_url=XAI_BASE_URL)
+
+
+def test_api_key(api_key: str, model: str = DEFAULT_MODEL) -> tuple:
+    """
+    Makes one tiny call to validate the key/model/credits without running a full
+    scan. Returns (ok: bool, message: str).
+    """
+    if not looks_like_key(api_key):
+        return False, ("Key doesn't start with 'xai-'. Copy the full key from "
+                       "console.x.ai (you may have pasted a URL or partial value).")
+    try:
+        client = get_client(api_key)
+        resp = client.responses.create(
+            model=model, input="Reply with the single word: ok"
+        )
+        txt = (_response_text(resp, "responses") or "").strip()
+        return True, f"Success — {model} responded: {txt[:40] or 'ok'}"
+    except Exception as e:
+        msg = str(e)
+        if "Incorrect API key" in msg or "invalid argument" in msg:
+            hint = "Key is incorrect — re-copy the full xai- key from console.x.ai."
+        elif "credit" in msg.lower() or "403" in msg or "permission" in msg.lower():
+            hint = "Key is valid but the team has no credits — add credits at console.x.ai."
+        elif "model" in msg.lower() and ("not" in msg.lower() or "404" in msg):
+            hint = f"Model '{model}' not available on your account — try another in the dropdown."
+        else:
+            hint = "See message above."
+        return False, f"{type(e).__name__}: {msg}  →  {hint}"
 
 
 _SYSTEM_PROMPT = (
