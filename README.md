@@ -75,3 +75,21 @@ src/
   grok_client.py     # xAI Grok client (Responses API + Agent Tools)
   catalyst_radar.py  # hybrid Grok + Prophet opportunity ranking
 ```
+
+## ⚠️ Disclaimer
+
+This project was created for **educational and research purposes only**. It is
+**not financial, investment, trading, legal, or tax advice**, and nothing in it
+constitutes a recommendation to buy, sell, or hold any security.
+
+- Price forecasts, sentiment scores, technical signals, and AI-generated
+  catalyst assessments are **estimates that are frequently wrong**.
+- Real-time data and AI model outputs may be inaccurate, incomplete, or
+  out of date.
+- Markets are risky; you can lose money. Past performance does not predict
+  future results.
+
+**Do your own research and consult a licensed financial professional before
+making any investment decision.** The authors accept no liability for any
+losses or damages arising from use of this software.
+

@@ -14,6 +14,12 @@ from grok_client import AVAILABLE_MODELS, DEFAULT_MODEL, resolve_api_key
 st.set_page_config(page_title="Stock Analysis AI", layout="wide")
 
 st.title("📈 AI Stock Analysis & Prediction Agent")
+st.caption(
+    "⚠️ **Educational / research tool only — NOT financial advice.** Nothing here "
+    "is a recommendation to buy or sell any security. Forecasts and AI outputs are "
+    "uncertain and may be wrong. Do your own research and consult a licensed "
+    "financial advisor before making investment decisions."
+)
 
 # Sidebar for User Input
 st.sidebar.header("Configuration")
@@ -22,6 +28,12 @@ mode = st.sidebar.radio("Mode", [
     "Market Scanner (Gem Finder)",
     "Catalyst Radar (AI 7–10 Day)",
 ])
+
+# Persistent disclaimer in every mode
+st.sidebar.caption(
+    "⚠️ Educational tool only — not financial advice. Outputs may be inaccurate; "
+    "verify independently before acting."
+)
 
 if mode == "Deep Dive Analysis":
     ticker = st.sidebar.text_input("Enter Stock Ticker", value="AAPL").upper()
