@@ -14,6 +14,8 @@ forecasts.
 - **Technical indicators:** RSI, MACD, SMA (50/200), EMA, **Bollinger Bands**,
   **OBV**, **ATR**, **Stochastic RSI**, **VWAP**.
 - **News & Sentiment:** recent headlines scored with VADER, daily sentiment trend.
+- **Insider Activity (SEC Form 4):** 6-month insider buy/sell summary and recent
+  transactions (free via yfinance; insider *buying* is a mild bullish signal).
 - **AI Forecast:** 30-day Prophet forecast augmented with a **news-sentiment
   regressor** and **earnings dates modeled as events**.
 
@@ -28,8 +30,10 @@ Forward-looking watchlist scan that **fuses two independent signals**:
   dates, analyst actions) and breaking news with a direction, confidence, and
   estimated move.
 - **Prophet** — an independent quantitative technical forecast.
+- **Insider activity (SEC Form 4)** — a modest tilt based on recent insider
+  buying/selling.
 
-The two are blended into a single, confidence-weighted **Opportunity Score** and
+These are blended into a single, confidence-weighted **Opportunity Score** and
 the watchlist is ranked by it. A **Demo mode** lets you explore the UI without an
 API key.
 
