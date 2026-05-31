@@ -6,6 +6,7 @@ from data_loader import load_stock_data, get_stock_info
 from analysis import add_technical_indicators
 from prediction import predict_stock_price
 from sentiment import get_news, get_daily_sentiment
+from insider import get_insider_signal
 
 from scanner import scan_market, CANDIDATES
 from catalyst_radar import run_catalyst_radar
@@ -149,6 +150,29 @@ if mode == "Deep Dive Analysis":
                         if row['link']:
                             title = f"[{title}]({row['link']})"
                         st.markdown(f"{emoji} **{s:+.2f}** · _{row['publisher']}_ · {date_str}  \n{title}")
+
+                # --- Insider activity (SEC Form 4) ---
+                st.write("---")
+                st.write("### 👤 Insider Activity (last 6 months)")
+                st.caption("Insider *buying* is a mild bullish signal — executives buy mainly "
+                           "when they think shares are cheap. Selling is noisier. Source: SEC Form 4.")
+                with st.spinner("Fetching insider transactions..."):
+                    ins = get_insider_signal(ticker)
+                if ins.get("ok"):
+                    ic1, ic2, ic3 = st.columns(3)
+                    ic1.metric("Signal", f"{ins['emoji']} {ins['label']}")
+                    ic2.metric("Buys (6m)", ins["buy_count"])
+                    ic3.metric("Sells (6m)", ins["sell_count"])
+                    if ins.get("recent"):
+                        st.write("**Recent transactions:**")
+                        for r in ins["recent"][:8]:
+                            em = "🟢" if r["type"] == "buy" else "🔴" if r["type"] == "sell" else "⚪"
+                            val = f"${r['value']:,.0f}" if isinstance(r.get("value"), (int, float)) else "—"
+                            st.markdown(f"- {em} `{r['date']}` — **{r['insider']}** ({r['position']}) · "
+                                        f"{r['shares']:,} sh · {val}" if isinstance(r.get("shares"), (int, float))
+                                        else f"- {em} `{r['date']}` — **{r['insider']}** ({r['position']}) · {val}")
+                else:
+                    st.info("No insider transaction data available for this ticker.")
 
             with tab4:
                 st.subheader("Prophet Price Prediction (Next 30 Days)")
@@ -349,6 +373,19 @@ elif mode == "Catalyst Radar (AI 7–10 Day)":
                             st.markdown(f"**Rationale:** {d['rationale']}")
                         if d.get("risks"):
                             st.markdown(f"**Key risk:** {d['risks']}")
+
+                        ins = d.get("insider") or {}
+                        if ins.get("ok"):
+                            st.markdown(
+                                f"**Insider activity (6m):** {ins['emoji']} {ins['label']} "
+                                f"· {ins['buy_count']} buys / {ins['sell_count']} sells"
+                            )
+                            for r in ins.get("recent", [])[:5]:
+                                em = "🟢" if r["type"] == "buy" else "🔴" if r["type"] == "sell" else "⚪"
+                                val = f"${r['value']:,.0f}" if isinstance(r.get("value"), (int, float)) else "—"
+                                st.markdown(
+                                    f"- {em} `{r['date']}` — {r['insider']} ({r['position']}) · {val}"
+                                )
 
                         cats = d.get("catalysts") or []
                         if cats:

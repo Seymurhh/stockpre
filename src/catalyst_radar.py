@@ -22,6 +22,7 @@ import pandas as pd
 from data_loader import load_stock_data
 from prediction import predict_stock_price
 from grok_client import analyze_ticker
+from insider import get_insider_signal
 
 _DIR_SIGN = {"bullish": 1, "bearish": -1, "neutral": 0}
 
@@ -76,6 +77,14 @@ def _opportunity_score(grok: dict, tech_move: float, tech_ok: bool) -> tuple:
 
     score = blended_move * conf * multiplier
     return round(score, 2), round(blended_move, 2), agreement
+
+
+def _apply_insider(score: float, insider_score: int) -> float:
+    """
+    Nudges the opportunity score by the insider signal (-2..+3), weighted
+    modestly so it tilts the ranking without dominating the move-based score.
+    """
+    return round(score + 0.4 * insider_score, 2)
 
 
 def _mock_grok(ticker: str, horizon_days: int) -> dict:
@@ -148,6 +157,9 @@ def run_catalyst_radar(
         tech_move, last_close, tech_ok = _prophet_move_pct(ticker, horizon_days)
         score, blended_move, agreement = _opportunity_score(grok, tech_move, tech_ok)
 
+        insider = get_insider_signal(ticker)
+        score = _apply_insider(score, insider.get("score", 0))
+
         detail = dict(grok)
         detail.update({
             "tech_move_pct": tech_move,
@@ -156,6 +168,7 @@ def run_catalyst_radar(
             "opportunity_score": score,
             "blended_move_pct": blended_move,
             "agreement": agreement,
+            "insider": insider,
         })
         details.append(detail)
 
@@ -168,6 +181,7 @@ def run_catalyst_radar(
             "Tech Move %": tech_move if tech_ok else None,
             "Confidence": grok.get("confidence", 0),
             "Signals": agreement,
+            "Insider": f"{insider.get('emoji', '⚪')} {insider.get('label', '—')}",
             "Price": f"${last_close:.2f}" if last_close else "n/a",
             "Top Catalyst": (grok.get("catalysts") or [{}])[0].get("event", "—"),
             "Error": grok.get("error"),
